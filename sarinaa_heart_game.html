@@ -1,0 +1,383 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;600;700&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  .page {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(160deg, #ffe4f0 0%, #fdf0ff 40%, #e8f4ff 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.5rem 1rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; flex-direction: column; align-items: center; width: 100%; max-width: 480px; }
+  .screen.active { display: flex; }
+
+  /* ── GAME SCREEN ── */
+  #gameScreen { position: relative; }
+
+  #gameCanvas {
+    border-radius: 24px;
+    border: 2px solid rgba(240,180,215,0.5);
+    background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(6px);
+    display: block;
+    touch-action: none;
+    cursor: none;
+  }
+
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 420px;
+    margin-bottom: 0.6rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #c070a5;
+  }
+
+  /* ── START SCREEN ── */
+  .big-title {
+    font-family: 'Pacifico', cursive;
+    font-size: 2rem;
+    color: #e075a8;
+    margin-bottom: 0.3rem;
+    text-align: center;
+  }
+  .tagline { font-size: 0.9rem; color: #c084aa; margin-bottom: 1.6rem; text-align: center; }
+  .preview-emoji { font-size: 3.5rem; margin-bottom: 1rem; animation: bob 1.8s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+  .play-btn {
+    background: linear-gradient(135deg, #f5a3c9, #c89cf5);
+    border: none; border-radius: 50px;
+    padding: 0.8rem 2.5rem;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.1rem; font-weight: 700;
+    color: white; cursor: pointer;
+    box-shadow: 0 4px 18px rgba(200,100,180,0.28);
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin-top: 0.5rem;
+  }
+  .play-btn:hover { transform: scale(1.06); box-shadow: 0 6px 22px rgba(200,100,180,0.38); }
+  .play-btn:active { transform: scale(0.97); }
+
+  .instr { font-size: 0.85rem; color: #b890b8; margin-top: 0.9rem; text-align: center; }
+
+  /* ── WIN SCREEN ── */
+  .win-card {
+    background: rgba(255,255,255,0.78);
+    backdrop-filter: blur(10px);
+    border-radius: 28px;
+    border: 1.5px solid rgba(255,200,230,0.5);
+    padding: 2.2rem 1.8rem 1.8rem;
+    text-align: center;
+    width: 100%; max-width: 440px;
+  }
+  .win-emoji { font-size: 3.8rem; display: block; margin-bottom: 0.7rem; animation: bob 1.8s ease-in-out infinite; }
+  .win-title { font-family: 'Pacifico', cursive; font-size: 1.9rem; color: #e075a8; margin-bottom: 0.5rem; }
+  .win-score { font-size: 1rem; color: #b880c0; margin-bottom: 1.4rem; }
+  .love-msg { font-size: 1rem; color: #6b4f72; line-height: 1.75; margin-bottom: 1.5rem; }
+  .love-msg strong { color: #e075a8; font-weight: 700; }
+  .reasons { display: flex; flex-direction: column; gap: 0.65rem; margin-bottom: 1.6rem; text-align: left; }
+  .reason { background: rgba(255,220,240,0.45); border-radius: 14px; padding: 0.6rem 0.9rem; font-size: 0.92rem; color: #7a4f70; display: flex; align-items: flex-start; gap: 0.55rem; border: 1px solid rgba(240,180,215,0.4); }
+  .zap-btn { background: linear-gradient(135deg, #f5a3c9, #c89cf5); border: none; border-radius: 50px; padding: 0.7rem 1.8rem; font-family: 'Nunito', sans-serif; font-size: 0.95rem; font-weight: 700; color: white; cursor: pointer; box-shadow: 0 4px 16px rgba(200,100,180,0.25); margin-bottom: 0.5rem; transition: transform 0.15s; }
+  .zap-btn:hover { transform: scale(1.05); }
+  .zap-output { min-height: 1.4rem; font-size: 0.95rem; color: #c070a5; font-weight: 600; transition: opacity 0.3s; margin-top: 0.35rem; }
+  .footer-note { margin-top: 1rem; font-size: 0.8rem; color: #c8a0c8; font-style: italic; }
+
+  /* floaties */
+  .floaties { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .floatie { position: absolute; animation: floatUp linear infinite; opacity: 0.4; }
+  @keyframes floatUp { 0%{transform:translateY(110vh) rotate(0deg);opacity:.4} 100%{transform:translateY(-10vh) rotate(360deg);opacity:0} }
+</style>
+
+<div class="page">
+  <div class="floaties" id="floaties"></div>
+
+  <!-- START SCREEN -->
+  <div class="screen active" id="startScreen">
+    <div class="preview-emoji">💖</div>
+    <div class="big-title">catch the hearts!</div>
+    <div class="tagline">a little game, just for you ✨</div>
+    <button class="play-btn" onclick="startGame()">let's play 🎮</button>
+    <p class="instr">move your basket to catch the falling hearts 🌸<br>catch 20 to unlock a surprise 💕</p>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen" id="gameScreen">
+    <div class="hud">
+      <span>💖 caught: <span id="scoreDisp">0</span></span>
+      <span>goal: 20</span>
+      <span>❤️ lives: <span id="livesDisp">3</span></span>
+    </div>
+    <canvas id="gameCanvas" width="420" height="480"></canvas>
+  </div>
+
+  <!-- WIN SCREEN -->
+  <div class="screen" id="winScreen">
+    <div class="win-card">
+      <span class="win-emoji" id="winEmoji">🎉</span>
+      <div class="win-title">you did it, Sarinaa! 💕</div>
+      <div class="win-score" id="winScore"></div>
+      <p class="love-msg">
+        ok but catching all those hearts?<br>
+        that's literally <strong>so you</strong> — even on a bad day<br>
+        you still catch all the good things 🌸
+      </p>
+      <div class="reasons">
+        <div class="reason"><span>✨</span><span>you radiate such good energy even when things are hard</span></div>
+        <div class="reason"><span>🌷</span><span>talking to you is honestly one of my favourite parts of the day</span></div>
+        <div class="reason"><span>🍓</span><span>you deserve all the sweetness in the world, for real</span></div>
+        <div class="reason"><span>🌙</span><span>tomorrow is a fresh start & I'm rooting for you</span></div>
+      </div>
+      <button class="zap-btn" onclick="zap()">send me a vibe check 🎲</button>
+      <div class="zap-output" id="zapOut"></div>
+      <button class="play-btn" onclick="restartGame()" style="margin-top:1rem;font-size:0.9rem;padding:0.65rem 1.6rem">play again 🔄</button>
+      <p class="footer-note">made with a lot of heart, just for you 🌸</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // floaties
+  const fmojis = ['🌸','🌷','🍓','💫','🎀','✨','🫧'];
+  const floatDiv = document.getElementById('floaties');
+  for (let i = 0; i < 16; i++) {
+    const el = document.createElement('div');
+    el.className = 'floatie';
+    el.textContent = fmojis[Math.floor(Math.random() * fmojis.length)];
+    el.style.left = Math.random() * 100 + '%';
+    el.style.fontSize = (0.8 + Math.random() * 1.1) + 'rem';
+    el.style.animationDuration = (7 + Math.random() * 9) + 's';
+    el.style.animationDelay = (Math.random() * 10) + 's';
+    floatDiv.appendChild(el);
+  }
+
+  // vibes
+  const vibes = [
+    "you're literally a walking ray of sunshine ☀️",
+    "sending you the biggest virtual hug rn 🤗",
+    "your smile hits different fr 💖",
+    "bad day? you still won today just by existing 🏆",
+    "you are the vibe, bestie 🌷",
+    "honestly? you're kinda extraordinary 🌟",
+    "hope tomorrow brings something that makes you smile 🍓",
+    "you're doing amazing even when it doesn't feel like it 💫",
+    "the world is better with you in it, no cap 🎀",
+    "you've got this. I believe in you 🌸",
+  ];
+  let lastVibe = -1;
+  function zap() {
+    let idx; do { idx = Math.floor(Math.random() * vibes.length); } while (idx === lastVibe);
+    lastVibe = idx;
+    const out = document.getElementById('zapOut');
+    out.style.opacity = 0;
+    setTimeout(() => { out.textContent = vibes[idx]; out.style.opacity = 1; }, 200);
+  }
+
+  // ── GAME ──
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const BASKET_W = 70, BASKET_H = 30;
+  const HEART_SIZE = 22;
+  const WIN_SCORE = 20;
+
+  let basket, hearts, score, lives, animId, lastTime, spawnTimer, spawnInterval, speed, running;
+
+  const heartTypes = [
+    { emoji: '💖', pts: 1 },
+    { emoji: '💕', pts: 1 },
+    { emoji: '🩷', pts: 1 },
+    { emoji: '❤️', pts: 1 },
+    { emoji: '💗', pts: 1 },
+    { emoji: '💫', pts: 1 },
+  ];
+
+  function initState() {
+    basket = { x: W / 2 - BASKET_W / 2, y: H - 50, w: BASKET_W, h: BASKET_H, target: W / 2 - BASKET_W / 2 };
+    hearts = [];
+    score = 0; lives = 3;
+    spawnTimer = 0; spawnInterval = 1200; speed = 2.2;
+    running = true;
+    updateHUD();
+  }
+
+  function updateHUD() {
+    document.getElementById('scoreDisp').textContent = score;
+    document.getElementById('livesDisp').textContent = lives;
+  }
+
+  function spawnHeart() {
+    const t = heartTypes[Math.floor(Math.random() * heartTypes.length)];
+    hearts.push({
+      x: 20 + Math.random() * (W - 40),
+      y: -HEART_SIZE,
+      vy: speed + Math.random() * 1.2,
+      emoji: t.emoji,
+      pts: t.pts,
+      alpha: 1,
+      caught: false,
+      pop: 0
+    });
+  }
+
+  function drawHeart(h) {
+    ctx.save();
+    ctx.globalAlpha = h.alpha;
+    ctx.font = `${HEART_SIZE}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (h.caught) {
+      const scale = 1 + h.pop * 0.8;
+      ctx.translate(h.x, h.y);
+      ctx.scale(scale, scale);
+      ctx.drawImage; // noop
+      ctx.fillText(h.emoji, 0, 0);
+    } else {
+      ctx.fillText(h.emoji, h.x, h.y);
+    }
+    ctx.restore();
+  }
+
+  function drawBasket() {
+    const bx = basket.x, by = basket.y, bw = basket.w, bh = basket.h;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 12);
+    ctx.fillStyle = 'rgba(245,163,201,0.75)';
+    ctx.fill();
+    ctx.strokeStyle = '#e075a8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // handle
+    ctx.font = '18px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🧺', bx + bw / 2, by + bh / 2);
+    ctx.restore();
+  }
+
+  function showScreen(id) {
+    ['startScreen','gameScreen','winScreen'].forEach(s => {
+      document.getElementById(s).classList.remove('active');
+    });
+    document.getElementById(id).classList.add('active');
+  }
+
+  function startGame() {
+    showScreen('gameScreen');
+    initState();
+    if (animId) cancelAnimationFrame(animId);
+    lastTime = null;
+    animId = requestAnimationFrame(loop);
+    canvas.focus();
+  }
+
+  function restartGame() { startGame(); }
+
+  function gameOver() {
+    running = false;
+    cancelAnimationFrame(animId);
+    document.getElementById('winScore').textContent = score >= WIN_SCORE
+      ? `you caught ${score} hearts 💖 challenge complete!`
+      : `you caught ${score} hearts 💕 so close!`;
+    document.getElementById('winEmoji').textContent = score >= WIN_SCORE ? '🎉' : '🥺';
+    document.getElementById('winScreen').querySelector('.win-title').textContent =
+      score >= WIN_SCORE ? 'you did it, Sarinaa! 💕' : 'aww, try again? 🌸';
+    showScreen('winScreen');
+  }
+
+  function loop(ts) {
+    if (!running) return;
+    const dt = lastTime ? Math.min(ts - lastTime, 50) : 16;
+    lastTime = ts;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // move basket toward target (smooth)
+    basket.x += (basket.target - basket.x) * 0.18;
+
+    // spawn
+    spawnTimer += dt;
+    if (spawnTimer >= spawnInterval) {
+      spawnHeart();
+      spawnTimer = 0;
+      spawnInterval = Math.max(500, spawnInterval - 15);
+      speed = Math.min(5.5, speed + 0.05);
+    }
+
+    // update hearts
+    for (let i = hearts.length - 1; i >= 0; i--) {
+      const h = hearts[i];
+      if (h.caught) {
+        h.pop += 0.15;
+        h.alpha -= 0.08;
+        if (h.alpha <= 0) { hearts.splice(i, 1); continue; }
+      } else {
+        h.y += h.vy;
+        // catch?
+        if (
+          h.y + HEART_SIZE / 2 >= basket.y &&
+          h.y - HEART_SIZE / 2 <= basket.y + basket.h &&
+          h.x >= basket.x - 4 &&
+          h.x <= basket.x + basket.w + 4
+        ) {
+          h.caught = true;
+          h.pop = 0;
+          score += h.pts;
+          updateHUD();
+          if (score >= WIN_SCORE) { gameOver(); return; }
+          continue;
+        }
+        // missed
+        if (h.y > H + 10) {
+          hearts.splice(i, 1);
+          lives--;
+          updateHUD();
+          if (lives <= 0) { gameOver(); return; }
+        }
+      }
+    }
+
+    drawBasket();
+    hearts.forEach(drawHeart);
+
+    // score pill
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath(); ctx.roundRect(8, 8, 90, 26, 10); ctx.fill();
+    ctx.fillStyle = '#c070a5'; ctx.font = '13px Nunito, sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(`💖 ${score} / ${WIN_SCORE}`, 16, 21);
+    ctx.restore();
+
+    animId = requestAnimationFrame(loop);
+  }
+
+  // mouse
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const mx = (e.clientX - rect.left) * scaleX;
+    basket.target = mx - basket.w / 2;
+  });
+
+  // touch
+  canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const tx = (e.touches[0].clientX - rect.left) * scaleX;
+    basket.target = tx - basket.w / 2;
+  }, { passive: false });
+</script>
